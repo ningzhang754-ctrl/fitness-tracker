@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 function RecordForm({ onAddRecord }) {
   const today = new Date().toISOString().split("T")[0];
+  const storageKey = "tempRecord";
 
   const [formData, setFormData] = useState({
     date: today,
@@ -14,12 +15,19 @@ function RecordForm({ onAddRecord }) {
     exerciseCalories: "",
   });
 
+  // 页面加载时恢复未提交的临时数据
+  useEffect(() => {
+    const savedTemp = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    setFormData((prev) => ({ ...prev, ...savedTemp }));
+  }, []);
+
   function handleChange(e) {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    const newData = { ...formData, [name]: value };
+    setFormData(newData);
+
+    // 临时保存到 localStorage
+    localStorage.setItem(storageKey, JSON.stringify(newData));
   }
 
   function handleSubmit(e) {
@@ -51,7 +59,8 @@ function RecordForm({ onAddRecord }) {
 
     onAddRecord(newRecord);
 
-    setFormData({
+    // 清空表单和临时存储
+    const resetForm = {
       date: today,
       weight: "",
       bowelMovement: "no",
@@ -60,7 +69,9 @@ function RecordForm({ onAddRecord }) {
       dinnerCalories: "",
       snacksCalories: "",
       exerciseCalories: "",
-    });
+    };
+    setFormData(resetForm);
+    localStorage.removeItem(storageKey);
   }
 
   return (
